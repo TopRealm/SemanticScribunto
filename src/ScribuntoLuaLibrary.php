@@ -254,25 +254,20 @@ class ScribuntoLuaLibrary extends LibraryBase {
 	}
 
 	/**
-	 * Converts an array into a shape suitable for a Lua table.
-	 *
-	 * Uses the pre-7.0 `array_unshift` + `unset` approach which correctly
-	 * handles both 0-based and 1-based integer-keyed inputs: a dummy element
-	 * is prepended then removed, shifting 0-based keys to 1-based while
-	 * leaving already-1-based keys unchanged. String keys are left untouched.
-	 * Recurses into nested arrays. Non-array inputs are returned unchanged.
+	 * Converts an array into a shape suitable for a Lua table: integer keys are
+	 * renumbered from 1 in order of appearance, whether the input counts from 0, from 1
+	 * or has gaps. String keys are left untouched. Recurses into nested arrays.
+	 * Non-array inputs are returned unchanged.
 	 */
 	private function convertArrayToLuaTable( $ar ) {
 		if ( !is_array( $ar ) ) {
 			return $ar;
 		}
-		$result = $ar;
-		array_unshift( $result, null );
-		unset( $result[0] );
-		foreach ( $result as $key => &$value ) {
-			if ( is_array( $value ) ) {
-				$value = $this->convertArrayToLuaTable( $value );
-			}
+		$result = [];
+		$nextIndex = 1;
+		foreach ( $ar as $key => $value ) {
+			$newKey = is_int( $key ) ? $nextIndex++ : $key;
+			$result[$newKey] = $this->convertArrayToLuaTable( $value );
 		}
 		return $result;
 	}
